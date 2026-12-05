@@ -7,9 +7,33 @@ on:
   workflow_dispatch:
 
 jobs:
+  test-and-verify:
+    name: Run verification tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.1.0
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Run linter and tests
+        run: |
+          uv sync
+          uvx ruff check .
+          uvx ruff format --check .
+          uv run python -m unittest discover -s tests -v
+
   publish:
     name: Build and publish to PyPI
+    needs: test-and-verify
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: pypi
       url: https://pypi.org/p/backpocket
@@ -19,10 +43,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.1.0
         with:
           enable-cache: true
 
@@ -30,4 +54,4 @@ jobs:
         run: uv build
 
       - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@76f52e6636d8634d509f690da6784dd44a40df5f # release/v1

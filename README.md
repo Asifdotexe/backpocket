@@ -18,6 +18,20 @@ or other usecases that I haven't currently thought of.
 
 ---
 
+### Quick Start (No Install)
+
+Run `backpocket` on demand without installing it globally:
+
+```bash
+# Using uv
+uvx backpocket init --research --paper 2023-dlinear
+
+# Or using pipx
+pipx run backpocket init --research --paper 2023-dlinear
+```
+
+---
+
 ### Script index
 
 1. **[Disk Cleanup](src/backpocket/commands/cleanup.py)**

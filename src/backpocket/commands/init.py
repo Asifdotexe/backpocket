@@ -8,6 +8,11 @@ import argparse
 import re
 from pathlib import Path
 
+from backpocket.commands.research import (
+    scaffold_research_paper,
+    scaffold_research_root,
+)
+
 
 def slugify_package_name(raw_name: str) -> str:
     """Normalize arbitrary project naming strings into valid Python identifiers.
@@ -268,18 +273,42 @@ class ProjectScaffolder:
 
 def run_init(args: argparse.Namespace) -> int:
     """Entry point orchestration for repo scaffolding."""
-    if not any([args.lib, args.data, args.notebooks, args.web, args.app]):
+    if args.paper:
+        args.research = True
+
+    if not any(
+        [args.lib, args.data, args.notebooks, args.web, args.app, args.research]
+    ):
         args.lib = True
 
     target_dir = Path.cwd()
-    project_name = args.name if args.name else target_dir.resolve().name
+    paper_slug = args.paper
+    if (
+        args.research
+        and not paper_slug
+        and args.name
+        and re.match(r"^\d{4}-[\w-]+$", args.name.strip())
+    ):
+        paper_slug = args.name
+        project_name = target_dir.resolve().name
+    else:
+        project_name = args.name if args.name else target_dir.resolve().name
+
     scaffolder = ProjectScaffolder(root=target_dir, project_name=project_name)
 
-    scaffolder.scaffold_core()
+    if args.research:
+        scaffold_research_root(scaffolder, paper_slug=paper_slug)
+        if paper_slug:
+            created_slug = scaffold_research_paper(scaffolder, paper_slug)
+            print(f"Paper workspace configured at: papers/{created_slug}/")
+        else:
+            print("Tip: pass --paper YYYY-short-slug to scaffold a paper directory.")
+    else:
+        scaffolder.scaffold_core()
 
     if args.lib:
         scaffolder.scaffold_lib()
-    if args.data:
+    if args.data and not args.research:
         scaffolder.scaffold_data()
     if args.notebooks:
         scaffolder.scaffold_notebooks()
@@ -320,5 +349,16 @@ def register_subparser(subparsers: argparse._SubParsersAction) -> None:
     )
     parser.add_argument(
         "--app", action="store_true", help="Scaffold Streamlit app.py and configs."
+    )
+    parser.add_argument(
+        "--research",
+        action="store_true",
+        help="Scaffold reproducible ML research repository (uv, prek, shared/, papers/).",
+    )
+    parser.add_argument(
+        "--paper",
+        default=None,
+        metavar="YYYY-SLUG",
+        help="Scaffold a paper directory under papers/YYYY-short-slug/ (implies --research).",
     )
     parser.set_defaults(func=run_init)
